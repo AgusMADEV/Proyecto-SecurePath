@@ -1,6 +1,6 @@
-# 🚨 Sistema de Entrenamiento de Evacuación de Emergencias
+# 🚨 SecurePath - Sistema de Entrenamiento de Evacuación
 
-**Serious Game - Simulación Empresarial de Seguridad**
+**Serious Game - Simulación Empresarial de Seguridad con IA**
 
 ![Estado](https://img.shields.io/badge/Estado-Funcional-success)
 ![Tecnología](https://img.shields.io/badge/Three.js-r128-blue)

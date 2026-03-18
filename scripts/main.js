@@ -7,7 +7,8 @@ let scene, camera, renderer;
 let building;
 let people = [];
 let geneticAlgorithm;
-let handControls;
+let hybridControls;
+let dataManager;
 
 // Estado de la simulación
 let simulationRunning = false;
@@ -26,11 +27,35 @@ let stats = {
     totalTime: 0
 };
 
+// Datos de evolución y records
+let evolutionData = [];
+let bestTimeEver = Infinity;
+let bestGenerationEver = 0;
+
+// Canvas del gráfico
+let evolutionCanvas = null;
+let evolutionCtx = null;
+
 // Inicialización cuando carga la página
 window.addEventListener('load', init);
 
 function init() {
-    console.log('🚀 Inicializando Sistema de Evacuación...');
+    console.log('🚀 Inicializando SecurePath...');
+    
+    // Inicializar gestor de datos
+    dataManager = new DataManager();
+    
+    // Cargar records desde localStorage
+    loadRecordsFromStorage();
+    
+    // Cargar presets
+    loadPresetsUI();
+    
+    // Inicializar canvas del gráfico
+    evolutionCanvas = document.getElementById('evolution-chart');
+    evolutionCtx = evolutionCanvas.getContext('2d');
+    evolutionCanvas.width = evolutionCanvas.offsetWidth;
+    evolutionCanvas.height = evolutionCanvas.offsetHeight;
     
     // Configurar la escena Three.js
     initThreeJS();
@@ -38,8 +63,15 @@ function init() {
     // Crear el edificio
     building = new Building(scene);
     
-    // Inicializar controles por gestos
-    handControls = new HandControls(camera, updateGestureUI);
+    // Inicializar sistema de controles híbridos
+    hybridControls = new HybridControls(camera, renderer, updateControlModeUI);
+    
+    // Intentar inicializar controles por gestos (MediaPipe)
+    try {
+        hybridControls.initGestureControls(updateGestureUI);
+    } catch (error) {
+        console.warn('⚠️ MediaPipe no disponible, usando solo teclado/ratón');
+    }
     
     // Inicializar algoritmo genético
     geneticAlgorithm = new GeneticAlgorithm(config);
@@ -47,10 +79,13 @@ function init() {
     // Event listeners para los controles
     setupEventListeners();
     
+    // Dibujar gráfico inicial vacío
+    drawEvolutionChart();
+    
     // Iniciar el bucle de animación
     animate();
     
-    console.log('✅ Sistema inicializado correctamente');
+    console.log('✅ SecurePath inicializado correctamente');
 }
 
 function initThreeJS() {
@@ -137,6 +172,152 @@ function setupEventListeners() {
     document.getElementById('start-simulation').addEventListener('click', toggleSimulation);
     document.getElementById('reset-simulation').addEventListener('click', resetSimulation);
     document.getElementById('toggle-heatmap').addEventListener('click', toggleHeatmap);
+    document.getElementById('reset-history').addEventListener('click', resetEvolutionHistory);
+    document.getElementById('cycle-mode').addEventListener('click', () => hybridControls.cycleControlMode());
+    
+    // Botones de gestión de datos
+    document.getElementById('start-experiment').addEventListener('click', startNewExperiment);
+    document.getElementById('save-experiment').addEventListener('click', saveCurrentExperiment);
+    document.getElementById('save-preset').addEventListener('click', saveConfigPreset);
+    document.getElementById('load-preset').addEventListener('click', loadConfigPreset);
+    document.getElementById('delete-preset').addEventListener('click', deleteConfigPreset);
+    document.getElementById('export-current').addEventListener('click', () => dataManager.downloadCurrentExperiment());
+    document.getElementById('export-all').addEventListener('click', () => dataManager.downloadAllExperiments());
+    document.getElementById('import-data').addEventListener('click', () => document.getElementById('import-file').click());
+    document.getElementById('import-file').addEventListener('change', importDataFile);
+    
+    // Sistema de pestañas
+    setupTabs();
+}
+
+// Sistema de pestañas para el panel de datos
+function setupTabs() {
+    const tabButtons = document.querySelectorAll('.tab-button');
+    const tabContents = document.querySelectorAll('.tab-content');
+    
+    tabButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            const targetTab = button.dataset.tab;
+            
+            // Desactivar todas las pestañas
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            tabContents.forEach(content => content.classList.remove('active'));
+            
+            // Activar la pestaña seleccionada
+            button.classList.add('active');
+            document.getElementById(targetTab + '-tab').classList.add('active');
+        });
+    });
+}
+
+// Iniciar nuevo experimento
+function startNewExperiment() {
+    const name = document.getElementById('experiment-name').value || 'Experimento_' + Date.now();
+    dataManager.startExperiment(name, config);
+    
+    document.getElementById('save-experiment').disabled = false;
+    document.getElementById('start-experiment').disabled = true;
+    
+    console.log(`🔬 Experimento iniciado: ${name}`);
+    alert(`Experimento "${name}" iniciado. Los datos se guardarán automáticamente.`);
+}
+
+// Guardar experimento actual
+function saveCurrentExperiment() {
+    const saved = dataManager.saveCurrentExperiment();
+    
+    if (saved) {
+        document.getElementById('save-experiment').disabled = true;
+        document.getElementById('start-experiment').disabled = false;
+        updateStorageInfo();
+        alert(`Experimento "${saved.name}" guardado exitosamente con ${saved.generations.length} generaciones.`);
+    }
+}
+
+// Guardar preset de configuración
+function saveConfigPreset() {
+    const name = document.getElementById('preset-name').value.trim();
+    
+    if (!name) {
+        alert('Por favor, ingresa un nombre para el preset.');
+        return;
+    }
+    
+    dataManager.savePreset(name, config);
+    loadPresetsUI();
+    document.getElementById('preset-name').value = '';
+    alert(`Preset "${name}" guardado exitosamente.`);
+}
+
+// Cargar preset de configuración
+function loadConfigPreset() {
+    const select = document.getElementById('preset-list');
+    const name = select.value;
+    
+    if (!name) {
+        alert('Por favor, selecciona un preset.');
+        return;
+    }
+    
+    const preset = dataManager.loadPreset(name);
+    
+    if (preset) {
+        config.numPeople = preset.config.numPeople;
+        config.numExits = preset.config.numExits;
+        config.evolutionSpeed = preset.config.evolutionSpeed;
+        
+        document.getElementById('num-people').value = config.numPeople;
+        document.getElementById('num-people-value').textContent = config.numPeople;
+        document.getElementById('num-exits').value = config.numExits;
+        document.getElementById('num-exits-value').textContent = config.numExits;
+        document.getElementById('evolution-speed').value = config.evolutionSpeed;
+        document.getElementById('evolution-speed-value').textContent = config.evolutionSpeed;
+        
+        building.updateExits(config.numExits);
+        
+        console.log(`📂 Preset "${name}" cargado`);
+        alert(`Preset "${name}" cargado exitosamente.`);
+    }
+}
+
+// Eliminar preset de configuración
+function deleteConfigPreset() {
+    const select = document.getElementById('preset-list');
+    const name = select.value;
+    
+    if (!name) {
+        alert('Por favor, selecciona un preset.');
+        return;
+    }
+    
+    if (confirm(`¿Estás seguro de eliminar el preset "${name}"?`)) {
+        dataManager.deletePreset(name);
+        loadPresetsUI();
+        alert(`Preset "${name}" eliminado.`);
+    }
+}
+
+// Importar archivo de datos
+function importDataFile(event) {
+    const file = event.target.files[0];
+    
+    if (!file) return;
+    
+    const reader = new FileReader();
+    
+    reader.onload = (e) => {
+        const experiment = dataManager.importExperiment(e.target.result);
+        
+        if (experiment) {
+            updateStorageInfo();
+            alert(`Experimento "${experiment.name}" importado exitosamente.`);
+        } else {
+            alert('Error al importar el archivo. Verifica que sea un archivo válido.');
+        }
+    };
+    
+    reader.readAsText(file);
+    event.target.value = ''; // Reset input
 }
 
 function toggleSimulation() {
@@ -247,6 +428,42 @@ function nextGeneration() {
     // Calcular tiempo promedio
     stats.avgTime = stats.totalTime / stats.evacuated;
     
+    // Obtener estadísticas del algoritmo genético
+    const gaStats = geneticAlgorithm.getStats(people);
+    
+    // Guardar datos de evolución para el gráfico
+    evolutionData.push({
+        generation: stats.generation,
+        best: gaStats.min,      // Mejor tiempo (menor)
+        avg: gaStats.avg,        // Tiempo promedio
+        worst: gaStats.max       // Peor tiempo (mayor)
+    });
+    
+    // Mantener solo las últimas 50 generaciones en el gráfico
+    if (evolutionData.length > 50) {
+        evolutionData.shift();
+    }
+    
+    // Verificar si hay nuevo récord
+    if (stats.avgTime < bestTimeEver) {
+        bestTimeEver = stats.avgTime;
+        bestGenerationEver = stats.generation;
+        saveRecordsToStorage();
+        console.log(`🏆 ¡Nuevo récord! Tiempo: ${bestTimeEver.toFixed(1)}s en generación ${bestGenerationEver}`);
+    }
+    
+    // Registrar datos en experimento activo (si existe)
+    if (dataManager && dataManager.currentExperiment) {
+        dataManager.recordGeneration({
+            generation: stats.generation,
+            evacuated: stats.evacuated,
+            avgTime: stats.avgTime,
+            best: gaStats.min,
+            worst: gaStats.max,
+            totalTime: stats.totalTime
+        });
+    }
+    
     // Algoritmo genético: evolucionar comportamientos
     const newBehaviors = geneticAlgorithm.evolve(people);
     
@@ -269,12 +486,22 @@ function nextGeneration() {
     stats.totalTime = 0;
     
     updateStatsUI();
+    drawEvolutionChart();
 }
 
 function updateStatsUI() {
     document.getElementById('evacuated-count').textContent = stats.evacuated;
     document.getElementById('avg-time').textContent = stats.avgTime.toFixed(1) + 's';
     document.getElementById('generation').textContent = stats.generation;
+    
+    // Actualizar records
+    if (bestTimeEver !== Infinity) {
+        document.getElementById('best-time').textContent = bestTimeEver.toFixed(1) + 's';
+        document.getElementById('best-generation').textContent = bestGenerationEver;
+    } else {
+        document.getElementById('best-time').textContent = '--';
+        document.getElementById('best-generation').textContent = '--';
+    }
 }
 
 function updateGestureUI(gesture) {
@@ -303,6 +530,18 @@ function updateGestureUI(gesture) {
     }
 }
 
+function updateControlModeUI(modeName) {
+    const currentModeElement = document.getElementById('current-mode');
+    
+    // Actualizar solo el icono y nombre del modo
+    let displayText = '';
+    if (modeName.includes('Teclado')) displayText = '⌨️ Teclado';
+    else if (modeName.includes('Ratón')) displayText = '🖱️ Ratón';
+    else if (modeName.includes('Gestos')) displayText = '✋ Gestos';
+    
+    currentModeElement.textContent = displayText;
+}
+
 // Bucle de animación principal
 let lastTime = Date.now();
 
@@ -316,13 +555,194 @@ function animate() {
     // Actualizar simulación
     updateSimulation(deltaTime);
     
-    // Actualizar controles de manos
-    if (handControls) {
-        handControls.update();
+    // Actualizar controles híbridos
+    if (hybridControls) {
+        hybridControls.update();
     }
     
     // Renderizar
     renderer.render(scene, camera);
+}
+
+// ========================================
+// GESTIÓN DE RECORDS Y VISUALIZACIÓN
+// ========================================
+
+// Cargar records desde localStorage
+function loadRecordsFromStorage() {
+    const savedBestTime = localStorage.getItem('securepath_best_time');
+    const savedBestGen = localStorage.getItem('securepath_best_generation');
+    
+    if (savedBestTime) {
+        bestTimeEver = parseFloat(savedBestTime);
+        bestGenerationEver = parseInt(savedBestGen) || 0;
+        console.log(`📂 Records cargados: ${bestTimeEver.toFixed(1)}s (gen ${bestGenerationEver})`);
+    }
+}
+
+// Guardar records en localStorage
+function saveRecordsToStorage() {
+    localStorage.setItem('securepath_best_time', bestTimeEver.toString());
+    localStorage.setItem('securepath_best_generation', bestGenerationEver.toString());
+}
+
+// Resetear historial de evolución
+function resetEvolutionHistory() {
+    if (confirm('¿Seguro que quieres borrar el historial de records?')) {
+        evolutionData = [];
+        bestTimeEver = Infinity;
+        bestGenerationEver = 0;
+        localStorage.removeItem('securepath_best_time');
+        localStorage.removeItem('securepath_best_generation');
+        updateStatsUI();
+        drawEvolutionChart();
+        console.log('🗑️ Historial borrado');
+    }
+}
+
+// Dibujar gráfico de evolución
+function drawEvolutionChart() {
+    if (!evolutionCtx) return;
+    
+    const width = evolutionCanvas.width;
+    const height = evolutionCanvas.height;
+    const padding = 40;
+    
+    // Limpiar canvas
+    evolutionCtx.fillStyle = 'rgba(0, 0, 0, 0.9)';
+    evolutionCtx.fillRect(0, 0, width, height);
+    
+    if (evolutionData.length === 0) {
+        // Mostrar mensaje si no hay datos
+        evolutionCtx.fillStyle = '#9ca3af';
+        evolutionCtx.font = '14px Arial';
+        evolutionCtx.textAlign = 'center';
+        evolutionCtx.fillText('Esperando datos de evolución...', width / 2, height / 2);
+        return;
+    }
+    
+    // Encontrar rangos
+    let minFitness = Infinity;
+    let maxFitness = -Infinity;
+    
+    evolutionData.forEach(data => {
+        minFitness = Math.min(minFitness, data.worst);
+        maxFitness = Math.max(maxFitness, data.best);
+    });
+    
+    // Añadir margen al rango
+    const range = maxFitness - minFitness || 1;
+    minFitness -= range * 0.1;
+    maxFitness += range * 0.1;
+    
+    // Función para escalar coordenadas
+    const scaleX = (index) => padding + (index / (evolutionData.length - 1 || 1)) * (width - padding * 2);
+    const scaleY = (fitness) => height - padding - ((fitness - minFitness) / (maxFitness - minFitness)) * (height - padding * 2);
+    
+    // Dibujar grid
+    evolutionCtx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    evolutionCtx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+        const y = padding + (i / 4) * (height - padding * 2);
+        evolutionCtx.beginPath();
+        evolutionCtx.moveTo(padding, y);
+        evolutionCtx.lineTo(width - padding, y);
+        evolutionCtx.stroke();
+    }
+    
+    // Dibujar ejes
+    evolutionCtx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    evolutionCtx.lineWidth = 2;
+    evolutionCtx.beginPath();
+    evolutionCtx.moveTo(padding, padding);
+    evolutionCtx.lineTo(padding, height - padding);
+    evolutionCtx.lineTo(width - padding, height - padding);
+    evolutionCtx.stroke();
+    
+    // Dibujar líneas
+    const drawLine = (color, dataKey) => {
+        evolutionCtx.strokeStyle = color;
+        evolutionCtx.lineWidth = 2;
+        evolutionCtx.beginPath();
+        
+        evolutionData.forEach((data, index) => {
+            const x = scaleX(index);
+            const y = scaleY(data[dataKey]);
+            
+            if (index === 0) {
+                evolutionCtx.moveTo(x, y);
+            } else {
+                evolutionCtx.lineTo(x, y);
+            }
+        });
+        
+        evolutionCtx.stroke();
+    };
+    
+    // Dibujar peor (rojo)
+    drawLine('#ef4444', 'worst');
+    
+    // Dibujar promedio (amarillo)
+    drawLine('#f59e0b', 'avg');
+    
+    // Dibujar mejor (verde)
+    drawLine('#4ade80', 'best');
+    
+    // Etiquetas de ejes
+    evolutionCtx.fillStyle = '#9ca3af';
+    evolutionCtx.font = '11px Arial';
+    evolutionCtx.textAlign = 'center';
+    
+    // Etiqueta eje X
+    evolutionCtx.fillText('Generaciones', width / 2, height - 10);
+    
+    // Etiqueta eje Y (rotada)
+    evolutionCtx.save();
+    evolutionCtx.translate(12, height / 2);
+    evolutionCtx.rotate(-Math.PI / 2);
+    evolutionCtx.fillText('Fitness', 0, 0);
+    evolutionCtx.restore();
+    
+    // Valores en ejes
+    evolutionCtx.textAlign = 'right';
+    for (let i = 0; i <= 4; i++) {
+        const fitness = minFitness + (i / 4) * (maxFitness - minFitness);
+        const y = scaleY(fitness);
+        evolutionCtx.fillText(fitness.toFixed(1), padding - 8, y + 4);
+    }
+}
+
+// ========================================
+// GESTIÓN DE DATOS Y PERSISTENCIA
+// ========================================
+
+// Cargar presets en la UI
+function loadPresetsUI() {
+    const presets = dataManager.loadPresets();
+    const select = document.getElementById('preset-list');
+    
+    select.innerHTML = '';
+    
+    const presetNames = Object.keys(presets);
+    if (presetNames.length === 0) {
+        select.innerHTML = '<option value="">No hay presets guardados</option>';
+    } else {
+        presetNames.forEach(name => {
+            const option = document.createElement('option');
+            option.value = name;
+            option.textContent = name;
+            select.appendChild(option);
+        });
+    }
+    
+    updateStorageInfo();
+}
+
+// Actualizar información de almacenamiento
+function updateStorageInfo() {
+    const storageSize = dataManager.getStorageSize();
+    document.getElementById('storage-info').textContent = 
+        `Almacenamiento: ${storageSize.kb} KB`;
 }
 
 // Exportar para debugging

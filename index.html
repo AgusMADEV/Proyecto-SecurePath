@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Entrenamiento de Evacuación - Serious Game</title>
+    <title>SecurePath - Sistema de Entrenamiento de Evacuación</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <!-- Panel de información superior -->
     <div id="info-panel">
-        <h1>🚨 Sistema de Entrenamiento de Evacuación</h1>
+        <h1>🚨 SecurePath - Evacuación Inteligente</h1>
         <div id="stats">
             <div class="stat-item">
                 <span class="stat-label">Personas evacuadas:</span>
@@ -23,7 +23,82 @@
                 <span class="stat-label">Generación:</span>
                 <span id="generation">1</span>
             </div>
+            <div class="stat-item highlight">
+                <span class="stat-label">🏆 Mejor tiempo:</span>
+                <span id="best-time">--</span>
+            </div>
+            <div class="stat-item highlight">
+                <span class="stat-label">📊 Mejor gen.:</span>
+                <span id="best-generation">--</span>
+            </div>
         </div>
+    </div>
+
+    <!-- Panel de gestión de datos -->
+    <div id="data-panel">
+        <h3>💾 Gestión de Datos</h3>
+        
+        <div class="data-tabs">
+            <button class="tab-button active" data-tab="experiments">🔬 Experimentos</button>
+            <button class="tab-button" data-tab="presets">⚙️ Presets</button>
+            <button class="tab-button" data-tab="export">📥 Exportar</button>
+        </div>
+        
+        <!-- Tab Experimentos -->
+        <div class="tab-content active" id="experiments-tab">
+            <input type="text" id="experiment-name" placeholder="Nombre experimento" value="Experimento_1">
+            <div class="button-row">
+                <button id="start-experiment" class="secondary-button">🔬 Iniciar</button>
+                <button id="save-experiment" class="secondary-button" disabled>💾 Guardar</button>
+            </div>
+            <div id="storage-info" class="info-text">Almacenamiento: -- KB</div>
+        </div>
+        
+        <!-- Tab Presets -->
+        <div class="tab-content" id="presets-tab">
+            <div class="preset-controls">
+                <input type="text" id="preset-name" placeholder="Nombre preset">
+                <button id="save-preset" class="secondary-button">💾</button>
+            </div>
+            <select id="preset-list" size="2">
+                <option value="">No hay presets</option>
+            </select>
+            <div class="button-row">
+                <button id="load-preset" class="secondary-button">📂 Cargar</button>
+                <button id="delete-preset" class="secondary-button">🗑️</button>
+            </div>
+        </div>
+        
+        <!-- Tab Exportar -->
+        <div class="tab-content" id="export-tab">
+            <div class="button-column">
+                <button id="export-current" class="secondary-button">📥 Exportar Actual</button>
+                <button id="export-all" class="secondary-button">📥 Exportar Todo</button>
+                <input type="file" id="import-file" accept=".json" style="display: none;">
+                <button id="import-data" class="secondary-button">📤 Importar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel de gráfico de evolución -->
+    <div id="evolution-panel">
+        <h3>📈 Evolución del Algoritmo Genético</h3>
+        <canvas id="evolution-chart"></canvas>
+        <div id="chart-legend">
+            <div class="legend-item">
+                <span class="legend-color" style="background: #4ade80;"></span>
+                <span>Mejor tiempo</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-color" style="background: #60a5fa;"></span>
+                <span>Promedio</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-color" style="background: #f59e0b;"></span>
+                <span>Peor tiempo</span>
+            </div>
+        </div>
+        <button id="reset-history" class="secondary-button">🔄 Reiniciar Historial</button>
     </div>
 
     <!-- Panel de video webcam -->
@@ -37,6 +112,12 @@
 
     <!-- Panel de control -->
     <div id="control-panel">
+        <!-- Sección de modo de control -->
+        <div class="control-mode-section">
+            <h4>🎮 <span id="current-mode">Teclado</span></h4>
+            <button id="cycle-mode" class="compact-button">🔄</button>
+        </div>
+        
         <h3>⚙️ Configuración</h3>
         <div class="control-group">
             <label for="num-people">Número de personas:</label>
@@ -77,10 +158,12 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="scripts/data-manager.js"></script>
     <script src="scripts/building.js"></script>
     <script src="scripts/person.js"></script>
     <script src="scripts/genetic-algorithm.js"></script>
     <script src="scripts/hand-controls.js"></script>
+    <script src="scripts/hybrid-controls.js"></script>
     <script src="scripts/main.js"></script>
 </body>
 </html>

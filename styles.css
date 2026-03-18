@@ -55,15 +55,96 @@ body {
     font-weight: bold;
 }
 
+.stat-item.highlight {
+    background: linear-gradient(135deg, rgba(96, 165, 250, 0.2), rgba(74, 222, 128, 0.2));
+    border: 1px solid rgba(96, 165, 250, 0.4);
+}
+
+.stat-item.highlight span:last-child {
+    color: #fbbf24;
+    font-size: 15px;
+}
+
+/* Panel de gráfico de evolución */
+#evolution-panel {
+    position: absolute;
+    top: 120px;
+    left: 20px;
+    width: 420px;
+    background: rgba(0, 0, 0, 0.85);
+    padding: 20px;
+    border-radius: 15px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    z-index: 90;
+}
+
+#evolution-panel h3 {
+    margin-bottom: 15px;
+    color: #60a5fa;
+    font-size: 16px;
+    text-align: center;
+}
+
+#evolution-chart {
+    width: 100%;
+    height: 240px;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#chart-legend {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: #d1d5db;
+}
+
+.legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    display: inline-block;
+}
+
+.secondary-button {
+    width: 100%;
+    margin-top: 10px;
+    padding: 8px;
+    background: rgba(100, 116, 139, 0.3);
+    border: 1px solid rgba(148, 163, 184, 0.5);
+    color: #cbd5e1;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.secondary-button:hover {
+    background: rgba(100, 116, 139, 0.5);
+    transform: translateY(-1px);
+}
+
 /* Panel de webcam */
 #webcam-panel {
     position: absolute;
-    top: 120px;
+    top: 450px;
     right: 20px;
-    width: 320px;
-    height: 240px;
+    width: 280px;
+    height: 210px;
     background: rgba(0, 0, 0, 0.8);
-    border-radius: 15px;
+    border-radius: 12px;
     overflow: hidden;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
     border: 2px solid rgba(255, 255, 255, 0.1);
@@ -88,19 +169,62 @@ body {
 
 #gesture-indicator {
     position: absolute;
-    bottom: 10px;
-    left: 10px;
-    right: 10px;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
     background: rgba(0, 0, 0, 0.7);
-    padding: 8px;
-    border-radius: 8px;
+    padding: 6px;
+    border-radius: 6px;
     text-align: center;
 }
 
 #gesture-text {
-    font-size: 12px;
+    font-size: 11px;
     color: #4ade80;
     font-weight: bold;
+}
+
+/* Sección de modo de control integrada */
+.control-mode-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(135deg, rgba(96, 165, 250, 0.15), rgba(74, 222, 128, 0.15));
+    border: 1px solid rgba(96, 165, 250, 0.3);
+    padding: 8px 10px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+.control-mode-section h4 {
+    margin: 0;
+    color: #60a5fa;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.control-mode-section #current-mode {
+    color: #4ade80;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+.compact-button {
+    background: rgba(96, 165, 250, 0.2);
+    border: 1px solid rgba(96, 165, 250, 0.4);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+.compact-button:hover {
+    background: rgba(96, 165, 250, 0.3);
+    transform: scale(1.05);
 }
 
 /* Panel de control */
@@ -108,10 +232,10 @@ body {
     position: absolute;
     bottom: 20px;
     left: 20px;
-    width: 350px;
+    width: 280px;
     background: rgba(0, 0, 0, 0.85);
-    padding: 20px;
-    border-radius: 15px;
+    padding: 12px;
+    border-radius: 12px;
     backdrop-filter: blur(10px);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
     border: 2px solid rgba(255, 255, 255, 0.1);
@@ -119,45 +243,45 @@ body {
 }
 
 #control-panel h3 {
-    margin-bottom: 15px;
+    margin-bottom: 10px;
     color: #60a5fa;
-    font-size: 18px;
+    font-size: 15px;
 }
 
 .control-group {
-    margin-bottom: 15px;
+    margin-bottom: 10px;
 }
 
 .control-group label {
     display: block;
-    margin-bottom: 5px;
+    margin-bottom: 3px;
     color: #9ca3af;
-    font-size: 13px;
+    font-size: 11px;
 }
 
 .control-group input[type="range"] {
     width: 70%;
-    margin-right: 10px;
+    margin-right: 8px;
 }
 
 .control-group span {
     color: #4ade80;
     font-weight: bold;
-    font-size: 14px;
+    font-size: 12px;
 }
 
 .button-group {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: 20px;
+    gap: 6px;
+    margin-top: 10px;
 }
 
 button {
-    padding: 12px 20px;
+    padding: 8px 12px;
     border: none;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: bold;
     cursor: pointer;
     transition: all 0.3s ease;
@@ -196,6 +320,150 @@ button {
 
 button:active {
     transform: translateY(0);
+}
+
+/* Panel de gestión de datos */
+#data-panel {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 340px;
+    background: rgba(0, 0, 0, 0.85);
+    padding: 15px;
+    border-radius: 15px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    z-index: 100;
+}
+
+#data-panel h3 {
+    margin-bottom: 12px;
+    color: #60a5fa;
+    font-size: 16px;
+    text-align: center;
+}
+
+/* Sistema de pestañas */
+.data-tabs {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 12px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.tab-button {
+    flex: 1;
+    padding: 8px 5px;
+    background: rgba(255, 255, 255, 0.05);
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: #9ca3af;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border-radius: 6px 6px 0 0;
+}
+
+.tab-button:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.tab-button.active {
+    background: rgba(96, 165, 250, 0.2);
+    border-bottom-color: #60a5fa;
+    color: #60a5fa;
+    font-weight: bold;
+}
+
+.tab-content {
+    display: none;
+    animation: fadeIn 0.3s ease;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.tab-content input[type="text"] {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    color: #fff;
+    font-size: 12px;
+}
+
+.tab-content input[type="text"]:focus {
+    outline: none;
+    border-color: #60a5fa;
+    background: rgba(96, 165, 250, 0.1);
+}
+
+.tab-content select {
+    width: 100%;
+    padding: 6px;
+    margin-bottom: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    color: #fff;
+    font-size: 11px;
+    max-height: 60px;
+}
+
+.tab-content select option {
+    background: #1a1a2e;
+    color: #fff;
+}
+
+.button-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.button-row button {
+    flex: 1;
+}
+
+.button-column {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.preset-controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.preset-controls input {
+    flex: 1;
+    margin-bottom: 0 !important;
+}
+
+.preset-controls button {
+    width: 40px;
+    padding: 8px;
+}
+
+.info-text {
+    color: #9ca3af;
+    font-size: 10px;
+    padding: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+    text-align: center;
 }
 
 /* Contenedor de la escena 3D */
