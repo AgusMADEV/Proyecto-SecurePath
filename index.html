@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Entrenamiento de Evacuación - Serious Game</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Panel de información superior -->
+    <div id="info-panel">
+        <h1>🚨 Sistema de Entrenamiento de Evacuación</h1>
+        <div id="stats">
+            <div class="stat-item">
+                <span class="stat-label">Personas evacuadas:</span>
+                <span id="evacuated-count">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Tiempo promedio:</span>
+                <span id="avg-time">0s</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Generación:</span>
+                <span id="generation">1</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel de video webcam -->
+    <div id="webcam-panel">
+        <video id="webcam" autoplay playsinline></video>
+        <canvas id="hand-canvas"></canvas>
+        <div id="gesture-indicator">
+            <p id="gesture-text">👋 Muestra tus manos</p>
+        </div>
+    </div>
+
+    <!-- Panel de control -->
+    <div id="control-panel">
+        <h3>⚙️ Configuración</h3>
+        <div class="control-group">
+            <label for="num-people">Número de personas:</label>
+            <input type="range" id="num-people" min="10" max="200" value="50">
+            <span id="num-people-value">50</span>
+        </div>
+        <div class="control-group">
+            <label for="num-exits">Número de salidas:</label>
+            <input type="range" id="num-exits" min="1" max="6" value="2">
+            <span id="num-exits-value">2</span>
+        </div>
+        <div class="control-group">
+            <label for="evolution-speed">Velocidad evolución:</label>
+            <input type="range" id="evolution-speed" min="1" max="10" value="5">
+            <span id="evolution-speed-value">5</span>
+        </div>
+        <div class="button-group">
+            <button id="start-simulation">▶️ Iniciar Simulación</button>
+            <button id="reset-simulation">🔄 Reiniciar</button>
+            <button id="toggle-heatmap">🔥 Mapa de Calor</button>
+        </div>
+    </div>
+
+    <!-- Canvas principal Three.js -->
+    <div id="scene-container"></div>
+
+    <!-- Leyenda de controles -->
+    <div id="controls-legend">
+        <h4>🎮 Controles por Gestos</h4>
+        <ul>
+            <li>✋ <strong>Palma abierta + Mover</strong>: Mover cámara (pan)</li>
+            <li>🤏 <strong>Índice + Pulgar juntos</strong>: Rotar cámara</li>
+            <li>✌️ <strong>Dos manos abiertas</strong>: Zoom (separar/juntar)</li>
+        </ul>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="scripts/building.js"></script>
+    <script src="scripts/person.js"></script>
+    <script src="scripts/genetic-algorithm.js"></script>
+    <script src="scripts/hand-controls.js"></script>
+    <script src="scripts/main.js"></script>
+</body>
+</html>
